@@ -1267,6 +1267,11 @@ export const catalog: Catalog = {
     "Filter saved — it will run on new mail": "Фільтр збережено — він працюватиме для нових листів",
     "Filter saved, but applying it failed: {error}": "Фільтр збережено, але застосувати його не вдалося: {error}",
     "Filters saved": "Фільтри збережено",
+    // ── Filters and out of office together (#77) ──
+    "Your filters are switched off.": "Ваші фільтри вимкнено.",
+    "Out of office or the server's mail rules were changed somewhere else, and that turned your filters off. Turn them back on and both keep working.": "Автовідповідь або поштові правила сервера змінили в іншому місці, і це вимкнуло ваші фільтри. Увімкніть їх знову, і працюватиме і те, і інше.",
+    "Turn filters back on": "Знову ввімкнути фільтри",
+    "written by the server": "створений сервером",
     "Folder changed, but its filter rules could not be updated: {error}": "Теку змінено, але оновити її правила фільтрування не вдалося: {error}",
     "Folder created": "Теку створено",
     "Folder deleted": "Теку видалено",

@@ -149,11 +149,91 @@ export function requiredExtensions(rules: SieveRule[]): string[] {
 
 export const SCRIPT_HEADER = "# ihasmail filters v1 - edit with care; rules are stored in the `# rule:` comments";
 
-export function rulesToSieve(rules: SieveRule[]): string {
+/**
+ * The scripts Stalwart writes itself, and the reason filters and out of office
+ * used to switch each other off (#77).
+ *
+ * Only one Sieve script can be active. Out of office lives in a script the
+ * server owns -- `vacation` on 0.16 and 1.0, `managed` from 1.2, where it also
+ * carries the account's server-side mail rules -- and turning it on makes that
+ * script the active one. Saving filters made ours the active one instead. Each
+ * switched the other off and nothing said so.
+ *
+ * The way out is for ours to run theirs with `include`. The two generations
+ * need different handling, because they disagree about what an include means:
+ *
+ *  - **1.2 (`managed`)** expects it. With ours active and including `managed`,
+ *    the server reports out of office truthfully, keeps ours active when out of
+ *    office is turned on, and stops replying when it is turned off. So ours
+ *    always includes it.
+ *  - **0.16 and 1.0 (`vacation`)** do not. Out of office reads as on only while
+ *    `vacation` itself is active, and turning it off leaves the reply in the
+ *    script, so an include that stayed would go on replying. So ours includes
+ *    it only while out of office is on, and the out of office page rewrites
+ *    ours whenever it changes.
+ *
+ * Neither script can be modified by the account (the server refuses), but both
+ * can be deleted, which takes out of office with them.
+ */
+export const SERVER_SCRIPTS = ["managed", "vacation"] as const;
+
+export function isServerScript(s: { name: string }): boolean {
+  return (SERVER_SCRIPTS as readonly string[]).includes(s.name);
+}
+
+/** The server's own script, if it has written one yet. `managed` wins: it is the newer server's. */
+export function serverScriptOf<T extends { name: string }>(scripts: T[]): T | null {
+  for (const name of SERVER_SCRIPTS) {
+    const found = scripts.find((s) => s.name === name);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** The line that runs the server's script from inside ours. `:optional`, so a script deleted since is not an error. */
+export function includeLine(name: string): string {
+  return `include :personal :optional ${sieveString(name)};`;
+}
+
+/** Which server script one of our scripts runs, or null. */
+export function includedScript(content: string): string | null {
+  for (const line of content.replace(/\r\n/g, "\n").split("\n")) {
+    if (line.startsWith("# rule:")) break;
+    const m = /^include :personal :optional "((?:[^"\\]|\\.)*)";$/.exec(line);
+    if (m) return m[1]!.replace(/\\(.)/g, "$1");
+  }
+  return null;
+}
+
+/**
+ * Which server script ours should run.
+ *
+ * @param ourContent what our script holds now, if it exists; on 0.16 and 1.0
+ *        that is the only record that out of office is on, since the server
+ *        reports it as off while ours is the script doing the replying.
+ * @param vacationOn the state out of office is being set to, when that is the
+ *        change being made; otherwise it is worked out from the scripts.
+ */
+export function includeFor(scripts: Array<{ name: string; isActive: boolean }>, ourContent: string | undefined, vacationOn?: boolean): string | null {
+  const server = serverScriptOf(scripts);
+  if (!server) return null;
+  if (server.name === "managed") return server.name;
+  const on = vacationOn ?? (server.isActive || includedScript(ourContent ?? "") === server.name);
+  return on ? server.name : null;
+}
+
+export function rulesToSieve(rules: SieveRule[], include: string | null = null): string {
   const ext = requiredExtensions(rules);
+  if (include) {
+    ext.push("include");
+    ext.sort();
+  }
   const lines: string[] = [SCRIPT_HEADER];
   if (ext.length) lines.push(`require [${ext.map(sieveString).join(", ")}];`);
   lines.push("");
+  // First, so out of office answers the same mail it answered before there
+  // were filters, and the server's rules keep their place ahead of ours.
+  if (include) lines.push(includeLine(include), "");
   for (const r of rules) {
     lines.push(`# rule:${JSON.stringify(r)}`);
     if (!r.enabled) {
@@ -214,12 +294,22 @@ export function scriptDamage(content: string): string | null {
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   let i = 0;
   let hadRequire = false;
+  let required: string[] = [];
   if (lines[0] === SCRIPT_HEADER) {
     i = 1;
     hadRequire = lines[i]?.startsWith("require ") ?? false;
-    if (hadRequire) i++;
+    if (hadRequire) {
+      required = [...lines[i]!.matchAll(/"([^"]*)"/g)].map((m) => m[1]!);
+      i++;
+    }
     if (lines[i] !== "") return "breaks off in its opening lines";
     i++;
+    // The server's script, run from ours (#77): one line and a blank one.
+    if (lines[i]?.startsWith("include ")) {
+      i++;
+      if (lines[i] !== "") return "breaks off in its opening lines";
+      i++;
+    }
   } else {
     // Header edited away but the rule comments kept. Still ours to walk.
     i = lines.findIndex((l) => l.startsWith("# rule:"));
@@ -266,8 +356,9 @@ export function scriptDamage(content: string): string | null {
     i++;
   }
   // A require line is written only for rules that need it, so one standing over
-  // no rules at all means the rules it was written for are gone.
-  if (hadRequire && seen === 0) return "breaks off before the first rule";
+  // no rules at all means the rules it was written for are gone. `include` is
+  // the exception: it is there for the server's script, not for a rule.
+  if (hadRequire && seen === 0 && required.some((x) => x !== "include")) return "breaks off before the first rule";
   return null;
 }
 

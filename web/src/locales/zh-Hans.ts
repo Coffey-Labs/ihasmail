@@ -1278,6 +1278,11 @@ export const catalog: Catalog = {
     "Filter saved — it will run on new mail": "过滤器已保存——它将对新邮件生效",
     "Filter saved, but applying it failed: {error}": "过滤器已保存，但应用失败：{error}",
     "Filters saved": "过滤器已保存",
+    // ── Filters and out of office together (#77) ──
+    "Your filters are switched off.": "你的过滤器已关闭。",
+    "Out of office or the server's mail rules were changed somewhere else, and that turned your filters off. Turn them back on and both keep working.": "外出自动回复或服务器的邮件规则在其他地方被更改，导致你的过滤器被关闭。重新开启后，两者都能继续工作。",
+    "Turn filters back on": "重新开启过滤器",
+    "written by the server": "由服务器写入",
     "Folder changed, but its filter rules could not be updated: {error}": "文件夹已修改，但其过滤规则无法更新：{error}",
     "Folder created": "文件夹已创建",
     "Folder deleted": "文件夹已删除",

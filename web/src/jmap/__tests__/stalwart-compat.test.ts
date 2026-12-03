@@ -8,6 +8,7 @@ import { ADDRESS_BOOK_PROPS } from "@/store/contacts";
 import { argsToServer, resultFromServer, shapeFromProbe, shapeProbe } from "@/jmap/fileNodeShape";
 import { APP_FOLDER, folderProps, isAppFolder } from "@/lib/appFolder";
 import { directoryCreate, fileCreate, fileNodeProps } from "@/lib/filenode";
+import { includedScript, includeFor, newRule, rulesToSieve, serverScriptOf } from "@/lib/sieve/sieve";
 import type { FileNode } from "@/jmap/types";
 
 /**
@@ -82,6 +83,7 @@ async function accountId(cred: string): Promise<string> {
 
 const alice = `alice@${DOMAIN}:${PASSWORD}`;
 const bob = `bob@${DOMAIN}:${PASSWORD}`;
+const carol = `carol@${DOMAIN}:${PASSWORD}`;
 
 const LIST_MESSAGE = [
   `From: news@list.example`,
@@ -136,8 +138,8 @@ describe.skipIf(!BASE)("a real Stalwart server", () => {
       memberGroupIds: {},
       encryptionAtRest: { "@type": "Disabled" },
     });
-    const accounts = await jmap(ADMIN, [["x:Account/set", { create: { a: user("alice"), b: user("bob") } }, "a"]]);
-    expect(Object.keys(accounts[0]![1].created ?? {}).sort(), JSON.stringify(accounts[0]![1])).toEqual(["a", "b"]);
+    const accounts = await jmap(ADMIN, [["x:Account/set", { create: { a: user("alice"), b: user("bob"), c: user("carol") } }, "a"]]);
+    expect(Object.keys(accounts[0]![1].created ?? {}).sort(), JSON.stringify(accounts[0]![1])).toEqual(["a", "b", "c"]);
     aid = await accountId(alice);
   }, 60_000);
 
@@ -391,4 +393,79 @@ describe.skipIf(!BASE)("a real Stalwart server", () => {
     }
     expect(ids).toHaveLength(1);
   }, 60_000);
+  /**
+   * #77: out of office and filters are each a Sieve script, only one can be
+   * active, and they used to switch each other off. The app's filter script now
+   * runs the server's with `include`, in the way each Stalwart generation
+   * expects (see SERVER_SCRIPTS). This checks the mail, not the flags: the
+   * filter files the message *and* the sender gets the auto-reply, and once out
+   * of office is off the next sender gets none.
+   */
+  it("runs filters and out of office together, and stops replying when it is turned off", async () => {
+    const sieve = async (cred: string, calls: Call[]) => jmap(cred, calls);
+    const upload = async (text: string) => {
+      const res = await fetch(`${BASE}/jmap/upload/${aid}/`, { method: "POST", headers: { "content-type": "application/sieve", authorization: auth(alice) }, body: text });
+      expect(res.ok, `upload: HTTP ${res.status}`).toBe(true);
+      return ((await res.json()) as { blobId: string }).blobId;
+    };
+    const scripts = async () => (await sieve(alice, [["SieveScript/get", { accountId: aid, ids: null }, "g"]]))[0]![1].list as { id: string; name: string; isActive: boolean }[];
+    const vacation = async (isEnabled: boolean) => {
+      const r = await sieve(alice, [["VacationResponse/set", { accountId: aid, update: { singleton: { isEnabled, subject: "Vacationzq", textBody: "Away for the test." } } }, "v"]]);
+      expect(r[0]![1].notUpdated ?? null, JSON.stringify(r)).toBeNull();
+    };
+    // What keepFiltersOn and saveRules do: write ours with the include the app
+    // would choose, and make it the active script.
+    const writeOurs = async (content: string) => {
+      const ours = (await scripts()).find((x) => x.name === "ihasmail");
+      const blobId = await upload(content);
+      const r = await sieve(alice, [["SieveScript/set", ours
+        ? { accountId: aid, update: { [ours.id]: { blobId } }, onSuccessActivateScript: ours.id }
+        : { accountId: aid, create: { s: { name: "ihasmail", blobId } }, onSuccessActivateScript: "#s" }, "s"]]);
+      expect(r[0]![1].notCreated ?? r[0]![1].notUpdated ?? null, JSON.stringify(r)).toBeNull();
+    };
+    const send = async (cred: string, from: string, subject: string) => {
+      const acct = await accountId(cred);
+      const identity = ((await jmap(cred, [["Identity/get", { accountId: acct }, "i"]]))[0]![1].list as { id: string }[])[0]!.id;
+      const boxes = (await jmap(cred, [["Mailbox/get", { accountId: acct }, "m"]]))[0]![1].list as { id: string; role: string | null }[];
+      const r = await jmap(cred, [
+        ["Email/set", { accountId: acct, create: { d: { from: [{ email: from }], to: [{ email: `alice@${DOMAIN}` }], subject, keywords: { $seen: true }, mailboxIds: { [boxes.find((m) => m.role === "drafts")!.id]: true }, bodyValues: { b: { value: "hello" } }, textBody: [{ partId: "b", type: "text/plain" }] } } }, "e"],
+        ["EmailSubmission/set", { accountId: acct, create: { s: { emailId: "#d", identityId: identity } } }, "s"],
+      ]);
+      expect(Object.keys(r[1]![1].created ?? {}), JSON.stringify(r)).toEqual(["s"]);
+    };
+    const find = async (cred: string, subject: string, tries: number) => {
+      const acct = await accountId(cred);
+      for (let i = 0; i < tries; i++) {
+        const ids = (await jmap(cred, [["Email/query", { accountId: acct, filter: { subject } }, "q"]]))[0]![1].ids as string[];
+        if (ids.length) return (await jmap(cred, [["Email/get", { accountId: acct, ids, properties: ["mailboxIds"] }, "g"]]))[0]![1].list as { mailboxIds: Record<string, boolean> }[];
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      return [];
+    };
+    const boxes = (await jmap(alice, [["Mailbox/get", { accountId: aid }, "m"]]))[0]![1].list as { id: string; name: string; role: string | null }[];
+    const junk = boxes.find((m) => m.role === "junk")!;
+    const rules = [newRule({ name: "Compat 77", tests: [{ type: "header", header: "subject", op: "contains", value: "compat-77" }], actions: [{ type: "fileinto", mailbox: junk.name }] })];
+
+    // Out of office on, then filters saved.
+    await vacation(true);
+    expect(serverScriptOf(await scripts()), "the server writes a script for out of office").not.toBeNull();
+    const first = rulesToSieve(rules, includeFor(await scripts(), undefined));
+    expect(includedScript(first)).not.toBeNull();
+    await writeOurs(first);
+
+    await send(bob, `bob@${DOMAIN}`, "compat-77 while away");
+    const filed = await find(alice, "compat-77 while away", 30);
+    expect(filed).toHaveLength(1);
+    expect(filed[0]!.mailboxIds[junk.id], "the filter ran").toBe(true);
+    expect(await find(bob, "Vacationzq", 30), "out of office replied").toHaveLength(1);
+
+    // Out of office off: the app rewrites ours the way keepFiltersOn does.
+    await vacation(false);
+    await writeOurs(rulesToSieve(rules, includeFor(await scripts(), first, false)));
+
+    await send(carol, `carol@${DOMAIN}`, "compat-77 back again");
+    const later = await find(alice, "compat-77 back again", 30);
+    expect(later[0]?.mailboxIds[junk.id], "the filter still runs").toBe(true);
+    expect(await find(carol, "Vacationzq", 8), "no reply once out of office is off").toHaveLength(0);
+  }, 120_000);
 });

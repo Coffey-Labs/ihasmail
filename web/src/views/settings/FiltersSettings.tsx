@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Code, GripVertical, Plus, Trash2, Wand2, Play, AlertTriangle, Power } from "lucide-react";
 import { useSieve } from "@/store/sieve";
 import { useMail } from "@/store/mail";
-import { describeRule, newRule, reorderRules, rulesToSieve, upsertRule, type SieveRule } from "@/lib/sieve/sieve";
+import { describeRule, isServerScript, newRule, reorderRules, rulesToSieve, upsertRule, type SieveRule } from "@/lib/sieve/sieve";
 import { RuleDialog } from "./RuleDialog";
 import { saveAndApply } from "../mail/FilterFromMessage";
 import { confirmDialog, promptDialog } from "@/ui/dialog";
@@ -79,6 +79,7 @@ function RulesEditor() {
   /** Which half of the card the pointer is over decides which side of it the rule lands. */
   const isBelow = (el: HTMLElement, y: number) => { const b = el.getBoundingClientRect(); return y > b.top + b.height / 2; };
   const activeIsOther = script && script.name !== "ihasmail" && script.isActive;
+  const switchedOff = sieve.filtersSwitchedOff();
 
   const save = async (next: SieveRule[]): Promise<boolean> => {
     setSaving(true);
@@ -129,6 +130,13 @@ function RulesEditor() {
 
   return (
     <div>
+      {switchedOff && (
+        <div className="warn-box mb-16">
+          <div className="row gap-8" style={{ marginBottom: 8 }}><AlertTriangle size={18} /> <b>{t("Your filters are switched off.")}</b></div>
+          <p style={{ margin: "0 0 8px" }}>{t("Out of office or the server's mail rules were changed somewhere else, and that turned your filters off. Turn them back on and both keep working.")}</p>
+          <button className="btn" disabled={saving} onClick={() => void save(list)}>{t("Turn filters back on")}</button>
+        </div>
+      )}
       {activeIsOther && <div className="warn-box mb-16">{t("Another script (“{name}”) is active. Saving rules here will activate the “ihasmail” script instead.", { name: script?.name ?? "" })}</div>}
       {list.length === 0 && <div className="empty" style={{ padding: 32 }}><Wand2 size={32} /><h3>{t("No filters yet")}</h3><p>{t("Create a rule to move newsletters to a folder, flag important senders, or forward mail.")}</p></div>}
       {list.map((r, i) => (
@@ -186,7 +194,7 @@ function RulesEditor() {
       {content && (
         <details style={{ marginTop: 20 }}>
           <summary className="hint" style={{ cursor: "pointer" }}>{t("Preview generated Sieve script")}</summary>
-          <pre className="code notranslate" translate="no" style={{ minHeight: 120, marginTop: 8 }}>{rulesToSieve(list)}</pre>
+          <pre className="code notranslate" translate="no" style={{ minHeight: 120, marginTop: 8 }}>{rulesToSieve(list, sieve.include())}</pre>
         </details>
       )}
       {editing && (
@@ -315,10 +323,15 @@ function ScriptsEditor() {
       {sieve.scripts.map((s) => (
         <div key={s.id} className="card">
           <div className="card-head">
-            <h3><span>{s.name} </span>{s.isActive && <span className="tag" style={{ background: "var(--success)" }}>{t("active")}</span>}</h3>
-            <button className="btn btn-sm" onClick={() => void open(s)}>{t("Edit")}</button>
+            <h3><span>{s.name} </span>{s.isActive && <span className="tag" style={{ background: "var(--success)" }}>{t("active")}</span>}{isServerScript(s) && <span className="tag">{t("written by the server")}</span>}</h3>
+            {/*
+              * The server's own script (out of office, and its mail rules from
+              * Stalwart 1.2) refuses edits, and deleting it takes out of office
+              * with it. It is changed from the Out of office page instead.
+              */}
+            {!isServerScript(s) && <button className="btn btn-sm" onClick={() => void open(s)}>{t("Edit")}</button>}
             <button className="btn btn-sm" onClick={async () => { try { await sieve.activate(s.isActive ? null : s.id); } catch (err) { toast.error((err as Error).message); } }}><Power size={14} /> {s.isActive ? t("Deactivate") : t("Activate")}</button>
-            <button className="icon-btn sm danger" aria-label={t("Delete script")} onClick={async () => { if (await confirmDialog({ title: t("Delete script “{name}”?", { name: s.name }), confirmLabel: t("Delete"), danger: true })) { try { await sieve.destroy(s.id); } catch (err) { toast.error((err as Error).message); } } }}><Trash2 size={16} /></button>
+            {!isServerScript(s) && <button className="icon-btn sm danger" aria-label={t("Delete script")} onClick={async () => { if (await confirmDialog({ title: t("Delete script “{name}”?", { name: s.name }), confirmLabel: t("Delete"), danger: true })) { try { await sieve.destroy(s.id); } catch (err) { toast.error((err as Error).message); } } }}><Trash2 size={16} /></button>}
           </div>
         </div>
       ))}

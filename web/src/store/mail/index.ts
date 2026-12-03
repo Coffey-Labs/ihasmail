@@ -859,10 +859,22 @@ export const useMail = create<MailState>((set, get) => ({
 
   async saveVacation(patch) {
     const accountId = get().accountId!;
+    // Out of office lives in a Sieve script the server owns, and turning it on
+    // or off makes that script the active one, which switched filters off
+    // (#77). Note whether ours was on first, so it can be put back.
+    const { useSieve, IHASMAIL_SCRIPT } = await import("../sieve");
+    const sieve = useSieve.getState();
+    if (!sieve.accountId) await sieve.init();
+    const filters = useSieve.getState();
+    const wasActive = filters.available && Boolean(filters.scripts.find((s) => s.name === IHASMAIL_SCRIPT)?.isActive);
     const res = await client.call<SetResponse>("VacationResponse/set", { accountId, update: { singleton: patch } });
     const err = res.notUpdated?.singleton;
     if (err) throw new Error(setErrorMessage(err));
-    await get().loadVacation();
+    try {
+      if (filters.available && patch.isEnabled !== undefined) await useSieve.getState().keepFiltersOn(patch.isEnabled, wasActive);
+    } finally {
+      await get().loadVacation();
+    }
   },
 
   async loadQuota() {

@@ -1271,6 +1271,11 @@ export const catalog: Catalog = {
     "Filter saved — it will run on new mail": "Filter opgeslagen — het werkt op nieuwe berichten",
     "Filter saved, but applying it failed: {error}": "Filter opgeslagen, maar toepassen is mislukt: {error}",
     "Filters saved": "Filters opgeslagen",
+    // ── Filters and out of office together (#77) ──
+    "Your filters are switched off.": "Je filters staan uit.",
+    "Out of office or the server's mail rules were changed somewhere else, and that turned your filters off. Turn them back on and both keep working.": "Je afwezigheidsbericht of de mailregels van de server zijn ergens anders gewijzigd, en daardoor zijn je filters uitgezet. Zet ze weer aan, dan blijven ze allebei werken.",
+    "Turn filters back on": "Filters weer aanzetten",
+    "written by the server": "door de server geschreven",
     "Folder changed, but its filter rules could not be updated: {error}": "Map gewijzigd, maar de filterregels konden niet worden bijgewerkt: {error}",
     "Folder created": "Map aangemaakt",
     "Folder deleted": "Map verwijderd",

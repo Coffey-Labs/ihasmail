@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { CAP, client, setErrorMessage } from "@/jmap/client";
 import type { GetResponse, Id, SetResponse, SieveScript } from "@/jmap/types";
-import { rulesToSieve, scriptDamage, sieveToRules, type SieveRule } from "@/lib/sieve/sieve";
+import { includedScript, includeFor, isServerScript, rulesToSieve, scriptDamage, serverScriptOf, sieveToRules, type SieveRule } from "@/lib/sieve/sieve";
 import { useSession } from "./session";
 
 export const IHASMAIL_SCRIPT = "ihasmail";
@@ -21,6 +21,20 @@ interface SieveState {
   /** `loaded` distinguishes "this script is hand-written" from "we could not read it". */
   rules(): { script: SieveScript | null; rules: SieveRule[] | null; content: string; loaded: boolean; damage: string | null };
   saveRules(rules: SieveRule[]): Promise<void>;
+  /** The server script ours should run, as things stand (#77). */
+  include(): string | null;
+  /**
+   * Our script is active, but the server's took over: out of office or the
+   * server's mail rules were changed somewhere that does not know about ours.
+   */
+  filtersSwitchedOff(): boolean;
+  /**
+   * Out of office is replying through our script. On 0.16 and 1.0 the server
+   * reports it as off then, so this is how the out of office page knows.
+   */
+  vacationRunsThroughFilters(): boolean;
+  /** After out of office changes: rewrite ours to match and keep it on. */
+  keepFiltersOn(vacationOn: boolean, wasActive: boolean): Promise<void>;
   saveScript(id: Id | null, name: string, content: string, activate: boolean): Promise<Id>;
   activate(id: Id | null): Promise<void>;
   destroy(id: Id): Promise<void>;
@@ -90,7 +104,9 @@ export const useSieve = create<SieveState>((set, get) => ({
 
   rules() {
     const { scripts, contents } = get();
-    const script = scripts.find((s) => s.name === IHASMAIL_SCRIPT) ?? scripts.find((s) => s.isActive) ?? null;
+    // Never the server's own script: it is not hand-written, and offering to
+    // "start with rules" over it is what switched out of office off (#77).
+    const script = scripts.find((s) => s.name === IHASMAIL_SCRIPT) ?? scripts.find((s) => s.isActive && !isServerScript(s)) ?? null;
     if (!script) return { script: null, rules: [], content: "", loaded: true, damage: null };
     const content = contents[script.id];
     // Not loaded, or the fetch failed. `null` means "cannot say", which every
@@ -124,7 +140,44 @@ export const useSieve = create<SieveState>((set, get) => ({
         throw new Error(`Your filter script ${damage}, so saving would overwrite the rest of it. Reload and try again.`);
       }
     }
-    await get().saveScript(existing?.id ?? null, IHASMAIL_SCRIPT, rulesToSieve(rules), true);
+    await get().saveScript(existing?.id ?? null, IHASMAIL_SCRIPT, rulesToSieve(rules, get().include()), true);
+  },
+
+  include() {
+    const { scripts, contents } = get();
+    const ours = scripts.find((s) => s.name === IHASMAIL_SCRIPT);
+    return includeFor(scripts, ours ? contents[ours.id] : undefined);
+  },
+
+  filtersSwitchedOff() {
+    const { scripts } = get();
+    const ours = scripts.find((s) => s.name === IHASMAIL_SCRIPT);
+    return Boolean(ours && !ours.isActive && serverScriptOf(scripts)?.isActive);
+  },
+
+  vacationRunsThroughFilters() {
+    const { scripts, contents } = get();
+    const ours = scripts.find((s) => s.name === IHASMAIL_SCRIPT);
+    return Boolean(ours?.isActive && includedScript(contents[ours.id] ?? "") === "vacation");
+  },
+
+  async keepFiltersOn(vacationOn, wasActive) {
+    await get().load();
+    const { scripts, contents } = get();
+    const ours = scripts.find((s) => s.name === IHASMAIL_SCRIPT);
+    // Someone who switched our script off on purpose keeps it off.
+    if (!ours || !wasActive) return;
+    const content = contents[ours.id];
+    // The same refusals as saveRules: never rewrite what was not read whole.
+    if (content === undefined || scriptDamage(content)) {
+      throw new Error("Your filter script could not be read, so it was left as it was. Reload and save your filters to turn them back on.");
+    }
+    const rules = sieveToRules(content);
+    // Hand-written under our name: not ours to rewrite.
+    if (rules === null) return;
+    const next = rulesToSieve(rules, includeFor(scripts, content, vacationOn));
+    if (next === content && ours.isActive) return;
+    await get().saveScript(ours.id, IHASMAIL_SCRIPT, next, true);
   },
 
   async saveScript(id, name, content, activate) {
