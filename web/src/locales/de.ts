@@ -1298,6 +1298,11 @@ export const catalog: Catalog = {
     "Filter saved — it will run on new mail": "Filter gespeichert – er läuft ab jetzt für neue Nachrichten",
     "Filter saved, but applying it failed: {error}": "Filter gespeichert, aber das Anwenden ist fehlgeschlagen: {error}",
     "Filters saved": "Filter gespeichert",
+    // ── Filters and out of office together (#77) ──
+    "Your filters are switched off.": "Deine Filter sind ausgeschaltet.",
+    "Out of office or the server's mail rules were changed somewhere else, and that turned your filters off. Turn them back on and both keep working.": "Die Abwesenheitsnotiz oder die Mailregeln des Servers wurden an anderer Stelle geändert, und dadurch wurden deine Filter ausgeschaltet. Schalte sie wieder ein, dann funktioniert beides.",
+    "Turn filters back on": "Filter wieder einschalten",
+    "written by the server": "vom Server geschrieben",
     "Folder changed, but its filter rules could not be updated: {error}": "Ordner geändert, aber seine Filterregeln konnten nicht aktualisiert werden: {error}",
     "Folder created": "Ordner erstellt",
     "Folder deleted": "Ordner gelöscht",

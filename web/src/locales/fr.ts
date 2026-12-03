@@ -1276,6 +1276,11 @@ export const catalog: Catalog = {
     "Filter saved — it will run on new mail": "Filtre enregistré : il s’appliquera au courrier entrant",
     "Filter saved, but applying it failed: {error}": "Filtre enregistré, mais son application a échoué : {error}",
     "Filters saved": "Filtres enregistrés",
+    // ── Filters and out of office together (#77) ──
+    "Your filters are switched off.": "Vos filtres sont désactivés.",
+    "Out of office or the server's mail rules were changed somewhere else, and that turned your filters off. Turn them back on and both keep working.": "La réponse d’absence ou les règles de courrier du serveur ont été modifiées ailleurs, ce qui a désactivé vos filtres. Réactivez-les et les deux continueront de fonctionner.",
+    "Turn filters back on": "Réactiver les filtres",
+    "written by the server": "écrit par le serveur",
     "Folder changed, but its filter rules could not be updated: {error}": "Dossier modifié, mais ses règles de filtrage n’ont pas pu être mises à jour : {error}",
     "Folder created": "Dossier créé",
     "Folder deleted": "Dossier supprimé",

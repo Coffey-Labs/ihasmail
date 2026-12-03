@@ -513,6 +513,11 @@ export const catalog: Catalog = {
 		"Filter saved, but applying it failed: {error}": "Filtre kaydedildi ancak uygulanması başarısız oldu: {error}",
 		"Filters & rules": "Filtreler ve kurallar",
 		"Filters saved": "Filtreler kaydedildi",
+		// ── Filters and out of office together (#77) ──
+		"Your filters are switched off.": "Filtreleriniz kapalı.",
+		"Out of office or the server's mail rules were changed somewhere else, and that turned your filters off. Turn them back on and both keep working.": "Otomatik yanıt veya sunucunun posta kuralları başka bir yerde değiştirildi ve bu, filtrelerinizi kapattı. Onları yeniden açın, ikisi de çalışmaya devam eder.",
+		"Turn filters back on": "Filtreleri yeniden aç",
+		"written by the server": "sunucu tarafından yazıldı",
 		"Filters unavailable": "Filtreler kullanılamıyor",
 		"Fingerprint": "Parmak izi",
 		"First name": "Ad",
