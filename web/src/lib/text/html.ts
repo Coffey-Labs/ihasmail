@@ -467,6 +467,44 @@ export function markKeptSurfaces(root: ParentNode): number {
   return kept;
 }
 
+/** The colors the forced theme replaces, as the neutralizer in EMAIL_BASE_CSS sets them. */
+const FORCED_PROPERTIES = ["background-color", "color"] as const;
+
+/**
+ * Take the sender's `!important` off the colors the forced theme replaces,
+ * and count the elements it was taken from.
+ *
+ * An `!important` declaration in a style attribute outranks every
+ * `!important` rule in a stylesheet, whatever its selector, so the
+ * neutralizer cannot reach a layout table written as
+ * `style="background:#fff !important"`. That table stays white while the
+ * text on it takes the theme's light color, which is unreadable (#79).
+ * Dropping the priority hands such elements back to the neutralizer.
+ * Surfaces markKeptSurfaces() kept, and what sits on them, are skipped, so a
+ * dark button still keeps its colors; run this after it, since it reads them.
+ *
+ * This edits the rendered copy only. The message view rebuilds the message
+ * from the sender's HTML on every render, so turning the switch off still
+ * shows it as it was sent.
+ */
+export function dropInlinePriority(root: Element): number {
+  let changed = 0;
+  for (const el of [root, ...Array.from(root.querySelectorAll("[style]"))]) {
+    if (el.matches("[data-ihm-keep], [data-ihm-in-keep]")) continue;
+    const style = (el as HTMLElement).style;
+    if (!style) continue;
+    let touched = false;
+    for (const prop of FORCED_PROPERTIES) {
+      if (style.getPropertyPriority(prop) === "important") {
+        style.removeProperty(prop);
+        touched = true;
+      }
+    }
+    if (touched) changed++;
+  }
+  return changed;
+}
+
 /**
  * Whether a message really has an HTML alternative to render.
  *

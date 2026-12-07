@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_BASE_CSS, LIGHT_SURFACE_LUMINANCE, htmlDeclaresColors, markKeptSurfaces, relativeLuminance, sanitizeEditorHtml, sanitizeEmailHtml } from "../html";
+import { EMAIL_BASE_CSS, LIGHT_SURFACE_LUMINANCE, dropInlinePriority, htmlDeclaresColors, markKeptSurfaces, relativeLuminance, sanitizeEditorHtml, sanitizeEmailHtml } from "../html";
 
 describe("sanitizeEmailHtml", () => {
   it("removes scripts and event handlers", () => {
@@ -235,6 +235,64 @@ describe("markKeptSurfaces", () => {
  * and is asserted at the bottom of this file, because jsdom does no layout and
  * cannot prove it here. These cover the second line of defense.
  */
+describe("dropInlinePriority", () => {
+  const frag = (html: string) => {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    return d;
+  };
+
+  it("hands a sheet with an inline !important background back to the theme", () => {
+    // The shape reported in #79, from a newsletter: the layout table carries
+    // its white as !important, which beats any stylesheet rule.
+    const d = frag(
+      '<table style="background:#fff !important; width:100%" bgcolor="#ffffff">' +
+        '<tr><td><p style="color:#3d3d3d">This should be readable on a dark theme.</p></td></tr>' +
+      '</table>',
+    );
+    markKeptSurfaces(d);
+    expect(dropInlinePriority(d)).toBe(1);
+    const table = d.querySelector("table")!;
+    expect(table.style.getPropertyPriority("background-color")).toBe("");
+    expect(table.style.backgroundColor).toBe("");
+    // The rest of what the sender wrote stays.
+    expect(table.style.width).toBe("100%");
+    expect(d.querySelector("p")!.style.color).not.toBe("");
+  });
+
+  it("takes !important off an inline text color too", () => {
+    const d = frag('<p style="color:#3d3d3d !important; margin:0">x</p>');
+    markKeptSurfaces(d);
+    expect(dropInlinePriority(d)).toBe(1);
+    const p = d.querySelector("p")!;
+    expect(p.style.color).toBe("");
+    expect(p.style.margin).not.toBe("");
+  });
+
+  it("leaves a kept button and its label alone", () => {
+    const d = frag(
+      '<table style="background-color:#ffffff !important"><tr>' +
+        '<td style="background-color:#1155cc !important"><a style="color:#ffffff !important">Buy</a></td>' +
+      '</tr></table>',
+    );
+    markKeptSurfaces(d);
+    expect(dropInlinePriority(d)).toBe(1);
+    const td = d.querySelector("td")!;
+    const a = d.querySelector("a")!;
+    expect(td.hasAttribute("data-ihm-keep")).toBe(true);
+    expect(td.style.getPropertyPriority("background-color")).toBe("important");
+    expect(a.style.getPropertyPriority("color")).toBe("important");
+    expect(d.querySelector("table")!.style.backgroundColor).toBe("");
+  });
+
+  it("changes nothing without !important", () => {
+    const d = frag('<div style="background-color:#ffffff; color:#333333">x</div>');
+    markKeptSurfaces(d);
+    expect(dropInlinePriority(d)).toBe(0);
+    expect(d.querySelector("div")!.getAttribute("style")).toBe("background-color:#ffffff; color:#333333");
+  });
+});
+
 describe("mail CSS cannot climb out of its card", () => {
   const render = (html: string) => sanitizeEmailHtml(html).html;
 
