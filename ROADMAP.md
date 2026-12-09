@@ -1,5 +1,9 @@
 # Roadmap / not yet
 
+> [!IMPORTANT]
+> There is no roadmap: ihasmail ends on 7 January 2027. What follows is kept as the
+> record of what it didn't do, and why.
+
 Things ihasmail does not do, and why. An issue number here says where the entry
 came from, not that it is tracked elsewhere — a report can be closed because the
 bug in it was fixed while the larger thing it asked for stays on this page. What

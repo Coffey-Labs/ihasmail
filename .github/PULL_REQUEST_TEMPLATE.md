@@ -1,4 +1,7 @@
 <!--
+  ihasmail ends on 7 January 2027. Until then, only security fixes and fixes for
+  breakage on the tested Stalwart versions are accepted.
+
   Thanks for contributing to ihasmail. CONTRIBUTING.md has the full guide;
   this is the short version. Delete any section that does not apply.
 -->
