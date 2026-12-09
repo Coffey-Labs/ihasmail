@@ -1,5 +1,10 @@
 # Contributing to ihasmail
 
+> [!IMPORTANT]
+> ihasmail ends on 7 January 2027. Until then, only security fixes and fixes for
+> breakage on the tested Stalwart versions are accepted. For new work, see
+> inbuxa Webmail, ihasmail's successor, or fork ihasmail under its licence.
+
 Thanks for your interest in contributing to **ihasmail** — an immutable, JMAP-only webmail client for [Stalwart Mail Server](https://stalw.art/). Contributions of all kinds are welcome: bug reports, feature requests, code, documentation, and testing.
 
 ## Code of Conduct

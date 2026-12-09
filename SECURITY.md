@@ -2,11 +2,11 @@
 
 ## Supported Versions
 
-ihasmail is in maintenance mode: it receives security fixes, dependency updates, Stalwart compatibility fixes and small bug fixes, but no new features. Which Stalwart versions are supported is in the README, under [Support](README.md#support). Security fixes are applied to the latest release on the `main` branch. Older tags/releases are not guaranteed to receive backported fixes.
+ihasmail ends on 7 January 2027. Until then it receives security fixes, and fixes for breakage on the Stalwart versions listed in the README under [Support](README.md#support). After that date it receives no fixes, security fixes included, and the repository is archived. Security fixes are applied to the latest release on the `main` branch. Older releases do not receive backported fixes.
 
 | Version       | Supported          |
 | ------------- | ------------------ |
-| `main` (latest) | :white_check_mark: |
+| `main` (latest) | :white_check_mark: until 7 January 2027 |
 | Older releases  | :x:                 |
 
 ## Reporting a Vulnerability

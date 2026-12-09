@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://demo.ihasmail.com">Try the demo</a></strong><br>
-  <sub>A working copy with an invented mailbox behind it — no sign-up, nothing real, nothing kept.</sub>
+  <strong><a href="https://demo.inbuxa.org">See ihasmail's successor in the inbuxa demo</a></strong><br>
+  <sub>ihasmail ends on 7 January 2027. The demo runs inbuxa Webmail, which grew out of ihasmail, against an invented mailbox: no sign-up, nothing real, nothing kept.</sub>
 </p>
 
 <p align="center">
@@ -17,6 +17,16 @@
 </p>
 
 # ihasmail
+
+> [!IMPORTANT]
+> **ihasmail ends on 7 January 2027.** Until then it gets security fixes, and fixes
+> for anything that breaks on the Stalwart versions it's tested on today. No
+> new features, and no weekly releases. After that date the repository is
+> archived and gets no more fixes.
+> Its successor is the webmail in [inbuxa](https://inbuxa.org), which you can
+> try in the [inbuxa demo](https://demo.inbuxa.org/). The
+> [move to inbuxa](https://docs.ihasmail.org/moving-to-inbuxa/) explains how to get there, and
+> [this forum post](https://community.coffeylabs.org/t/ihasmail-ends-on-7-january-2027/487) explains why.
 
 > [!NOTE]
 > Development happens on [git.coffeylabs.org/coffey-labs/ihasmail](https://git.coffeylabs.org/coffey-labs/ihasmail); the copy on GitHub is a read-only mirror.
@@ -72,13 +82,13 @@ Stalwart 1.0 or newer you need ihasmail v2026.10.30 or newer. Which versions are
 supported is under [Support](#support); what changed in each Stalwart release
 is in [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
-- **No Stalwart yet?** [ihasmail-oneshot](https://git.coffeylabs.org/coffey-labs/ihasmail-oneshot) deploys a new Stalwart and ihasmail together on one host, in one command.
-- **On Stalwart 0.15?** [stalwart-migrator](https://git.coffeylabs.org/coffey-labs/stalwart-migrator) upgrades it in place, or stay on the [`stalwart-0.15-support`](https://git.coffeylabs.org/coffey-labs/ihasmail/releases/tag/stalwart-0.15-support) release.
+- **On Stalwart 0.15?** [stalwart-migrator](https://git.coffeylabs.org/coffey-labs/stalwart-migrator) upgrades it in place to 0.16.27, which is also what inbuxa imports. It ends with ihasmail on 7 January 2027.
 
 ## Support
 
-ihasmail is in maintenance mode. It gets security fixes, dependency updates
-and bug fixes, but no new features.
+ihasmail ends on 7 January 2027. Until then it gets security fixes, and fixes for
+anything that breaks on the Stalwart versions below. No new features. After
+that date it gets no fixes at all. See [moving to inbuxa](https://docs.ihasmail.org/moving-to-inbuxa/).
 
 | Stalwart | Status |
 | --- | --- |
@@ -88,10 +98,8 @@ and bug fixes, but no new features.
 | 0.15 | The [`stalwart-0.15-support`](https://git.coffeylabs.org/coffey-labs/ihasmail/releases/tag/stalwart-0.15-support) release, with no further fixes |
 
 Every pull request runs ihasmail's own requests against real Stalwart 0.16.27,
-1.0.0 and 1.2.2 servers. When Stalwart puts out a new release, we test against it
-and fix what breaks. If a release would need more than a bug fix to support,
-support stops at the last Stalwart version that works, and this table will say
-so.
+1.0.0 and 1.2.2 servers. That list is final: Stalwart releases from 8 December
+2026 on aren't tested, and breakage on them isn't fixed.
 
 ## Quick start (Docker)
 

@@ -2,3 +2,7 @@
 # .github/ISSUE_TEMPLATE/config.yml, which turns blank issues off for the
 # GitHub mirror.
 blank_issues_enabled: true
+contact_links:
+  - name: ihasmail ends on 7 January 2027
+    url: https://community.coffeylabs.org/t/ihasmail-ends-on-7-january-2027/487
+    about: Only security fixes and breakage on the tested Stalwart versions are fixed until then. Read this first.

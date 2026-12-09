@@ -5,7 +5,8 @@
 # there are none or if the tag already exists (the version comes from the
 # commit, so an unchanged commit is an existing tag).
 #
-# Mondays 09:17 UTC, the same odd minute as before. Run it by hand from the
+# Mondays 09:17 UTC, the same odd minute as before, until the sunset flag
+# MANUAL_RELEASES_ONLY (in the job's env) is turned on. Run it by hand from the
 # Actions tab (workflow_dispatch); dry_run defaults to true, so a manual run
 # shows the decision and stops unless you untick it.
 #
@@ -45,6 +46,22 @@ jobs:
     env:
       READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+      # ------------------------------------------------------------------
+      # SUNSET FLAG: MANUAL_RELEASES_ONLY. ON ('1') since 2026-12-08.
+      #
+      # On the day ihasmail announced its end (8 December 2026), it stopped
+      # weekly releases. Setting this to '1' in a reviewed commit makes the
+      # Monday schedule do nothing; a release then comes only from a manual
+      # run (Actions tab, workflow_dispatch, dry_run unticked), cut when a
+      # security or breakage fix lands. Everything else about a release,
+      # its version, tag, notes and image, stays as it is.
+      #
+      # It's a literal in this file, not an Actions variable, so turning it
+      # on is a commit someone reviews, and the file says which mode the
+      # project is in. On since ihasmail announced its end (ends 7 January 2027).
+      # ------------------------------------------------------------------
+      MANUAL_RELEASES_ONLY: '1'
+      EVENT_NAME: ${{ github.event_name }}
       # Live only with RELEASE_LIVE=1 AND either the schedule or a manual run
       # with dry_run unticked.
       DRY_RUN: ${{ (vars.RELEASE_LIVE == '1' && (github.event_name == 'schedule' || inputs.dry_run == false || inputs.dry_run == 'false')) && '0' || '1' }}
@@ -56,6 +73,12 @@ jobs:
       - shell: bash
         run: |
           set -euo pipefail
+          # The sunset flag (see MANUAL_RELEASES_ONLY above): once it's on, the
+          # schedule stops here, and only a manual run goes on to release.
+          if [ "$MANUAL_RELEASES_ONLY" = "1" ] && [ "$EVENT_NAME" = "schedule" ]; then
+            echo "Weekly releases have ended (MANUAL_RELEASES_ONLY=1). Run this workflow by hand to cut a fix release."
+            exit 0
+          fi
           # Internal address, as for everything else CI does: never through the proxy.
           API="${CI_SERVER_INTERNAL}/api/v1/repos/${GITHUB_REPOSITORY}"
           # The newest published release, or empty on a project that has never

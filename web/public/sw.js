@@ -23,8 +23,8 @@ const SHELL = [`${BASE}/manifest.webmanifest`, `${BASE}/img/logo.png`, `${BASE}/
 /*
  * Only the app page may be kept as the app page.
  *
- * The mount's root is not always the app: demo.ihasmail.com puts its landing
- * page there, and a front door of any kind can. The worker used to cache
+ * The mount's root is not always the app: the old ihasmail demo put its
+ * landing page there, and a front door of any kind can. The worker used to cache
  * whatever `/` returned at install and whatever HTML a navigation returned,
  * and since app routes are answered from that copy first, a demo visitor who
  * came back got the landing page on every route, for good. The app page is
