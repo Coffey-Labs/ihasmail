@@ -27,6 +27,10 @@
 > try in the [inbuxa demo](https://demo.inbuxa.org/). The
 > [move to inbuxa](https://docs.ihasmail.org/moving-to-inbuxa/) explains how to get there, and
 > [this forum post](https://community.coffeylabs.org/t/ihasmail-ends-on-7-january-2027/487) explains why.
+>
+> **Was that the right call?** If you use ihasmail,
+> [vote on its future](https://community.coffeylabs.org/t/was-i-too-hasty-in-ending-ihasmail/537) by 3 January. Until a decision is posted there, the
+> plan above stands.
 
 > [!NOTE]
 > Development happens on [git.coffeylabs.org/coffey-labs/ihasmail](https://git.coffeylabs.org/coffey-labs/ihasmail); the copy on GitHub is a read-only mirror.
